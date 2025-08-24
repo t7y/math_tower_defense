@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Tower Defense</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Quiz Phase -->
+        <div id="quiz-container" class="screen active">
+            <div class="header">
+                <h1>🏰 Math Tower Defense</h1>
+                <p>Complete the math quiz to unlock the tower defense game!</p>
+                <div class="progress-bar">
+                    <div id="quiz-progress" class="progress-fill"></div>
+                </div>
+                <p id="question-counter">Question 1 of 10</p>
+                <button id="skip-quiz" class="btn secondary" style="margin-top: 15px;">⚡ Skip Quiz (Testing)</button>
+            </div>
+            
+            <div class="quiz-content">
+                <div id="question-display"></div>
+                <div id="answer-options"></div>
+                <div id="feedback" class="feedback hidden"></div>
+                <button id="next-question" class="btn hidden">Next Question</button>
+            </div>
+        </div>
+
+        <!-- Game Phase -->
+        <div id="game-container" class="screen">
+            <div class="game-header">
+                <h2>🏰 Tower Defense</h2>
+                <div class="game-stats">
+                    <div>❤️ Lives: <span id="lives">20</span></div>
+                    <div>💰 Gold: <span id="gold">100</span></div>
+                    <div>🌊 Wave: <span id="wave">1</span></div>
+                </div>
+            </div>
+            
+            <canvas id="game-canvas" width="800" height="600"></canvas>
+            
+            <div class="game-controls">
+                <div class="tower-shop">
+                    <h3>Towers</h3>
+                    <button class="tower-btn" data-tower="basic">
+                        🗼 Basic Tower (20g)
+                    </button>
+                    <button class="tower-btn" data-tower="ice">
+                        ❄️ Ice Tower (40g)
+                    </button>
+                    <button class="tower-btn" data-tower="fire">
+                        🔥 Fire Tower (60g)
+                    </button>
+                </div>
+                
+                <div class="game-actions">
+                    <button id="start-wave" class="btn">Start Wave</button>
+                    <button id="pause-game" class="btn">Pause</button>
+                    <button id="sound-settings" class="btn secondary">🔊 Sound</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Math Bonus Phase -->
+        <div id="bonus-container" class="screen">
+            <div class="bonus-content">
+                <h2>🎯 Bonus Math Problem!</h2>
+                <p>Solve this problem to earn extra gold!</p>
+                <div id="bonus-question"></div>
+                <div id="bonus-options"></div>
+                <div id="bonus-feedback" class="feedback hidden"></div>
+                <button id="continue-game" class="btn hidden">Continue Game</button>
+                <button id="skip-bonus" class="btn secondary">Skip</button>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-container" class="screen">
+            <div class="results-content">
+                <h2 id="results-title">🎉 Great Job!</h2>
+                <div id="results-stats"></div>
+                <div class="results-actions">
+                    <button id="play-again" class="btn">Play Again</button>
+                    <button id="new-quiz" class="btn secondary">New Quiz</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sound Settings Modal -->
+        <div id="sound-modal" class="modal hidden">
+            <div class="modal-content">
+                <h3>🔊 Sound Settings</h3>
+                <div class="sound-controls">
+                    <div class="control-group">
+                        <label>
+                            <input type="checkbox" id="sound-enabled" checked> 
+                            Sound Effects
+                        </label>
+                    </div>
+                    <div class="control-group">
+                        <label>
+                            <input type="checkbox" id="music-enabled" checked> 
+                            Background Music
+                        </label>
+                    </div>
+                    <div class="control-group">
+                        <label>Master Volume</label>
+                        <input type="range" id="master-volume" min="0" max="1" step="0.1" value="0.7">
+                        <span id="master-volume-display">70%</span>
+                    </div>
+                    <div class="control-group">
+                        <label>Sound Effects Volume</label>
+                        <input type="range" id="sfx-volume" min="0" max="1" step="0.1" value="0.6">
+                        <span id="sfx-volume-display">60%</span>
+                    </div>
+                    <div class="control-group">
+                        <label>Music Volume</label>
+                        <input type="range" id="music-volume" min="0" max="1" step="0.1" value="0.4">
+                        <span id="music-volume-display">40%</span>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button id="close-sound-settings" class="btn">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
