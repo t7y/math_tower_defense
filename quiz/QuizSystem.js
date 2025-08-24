@@ -35,6 +35,8 @@ export class QuizSystem {
 
     start() {
         this.shuffleQuestions();
+        // Limit to first 5 questions
+        this.questions = this.questions.slice(0, 5);
         this.currentQuestionIndex = 0;
         this.score = 0;
         this.answers = [];
@@ -217,8 +219,8 @@ export class QuizSystem {
     skipQuiz() {
         // Simulate excellent performance for testing
         const mockResults = {
-            score: 10,
-            total: 10,
+            score: 5,
+            total: 5,
             percentage: 100,
             performance: 'excellent',
             answers: [],
@@ -231,8 +233,8 @@ export class QuizSystem {
         // Dispatch quiz complete event with full unlocks
         document.dispatchEvent(new CustomEvent('quizComplete', {
             detail: { 
-                score: 10, 
-                total: 10, 
+                score: 5, 
+                total: 5, 
                 percentage: 100,
                 performance: 'excellent',
                 unlocks: this.determineUnlocks('excellent')

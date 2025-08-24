@@ -455,6 +455,13 @@ export class GameEngine {
             slowDuration: 0
         };
         
+        // Add shield to rare enemies (5% chance after wave 3)
+        if (this.wave > 3 && Math.random() < 0.05) {
+            enemy.shield = Math.floor(enemy.hp * 0.5); // Shield absorbs 50% of max HP
+            enemy.maxShield = enemy.shield;
+            enemy.reward = Math.floor(enemy.reward * 1.5); // Extra reward for shielded enemies
+        }
+        
         this.enemies.push(enemy);
         this.enemiesSpawned++;
     }
@@ -551,7 +558,22 @@ export class GameEngine {
     }
 
     hitEnemy(enemy, damage, tower) {
-        enemy.hp -= damage;
+        // Handle shield damage first
+        if (enemy.shield && enemy.shield > 0) {
+            const shieldDamage = Math.min(damage, enemy.shield);
+            enemy.shield -= shieldDamage;
+            damage -= shieldDamage;
+            
+            // Shield break sound when shield is depleted
+            if (enemy.shield <= 0 && this.audioSystem) {
+                this.audioSystem.playSound('achievement'); // Repurpose as shield break sound
+            }
+        }
+        
+        // Apply remaining damage to HP
+        if (damage > 0) {
+            enemy.hp -= damage;
+        }
         
         if (this.audioSystem) this.audioSystem.playSound('enemyHit');
         
@@ -890,27 +912,210 @@ export class GameEngine {
         const barWidth = 30;
         const barHeight = 6;
         const barX = enemy.x - barWidth / 2;
-        const barY = enemy.y - 25;
+        let barY = enemy.y - 35;
         
+        // Shield bar (if enemy has shields)
+        if (enemy.maxShield && enemy.maxShield > 0) {
+            // Shield bar background
+            this.ctx.fillStyle = '#000';
+            this.ctx.fillRect(barX, barY, barWidth, barHeight);
+            
+            // Shield bar fill
+            this.ctx.fillStyle = '#00BFFF';
+            const shieldPercent = enemy.shield / enemy.maxShield;
+            this.ctx.fillRect(barX, barY, barWidth * shieldPercent, barHeight);
+            
+            barY += barHeight + 2; // Move health bar down
+        }
+        
+        // Health bar background
         this.ctx.fillStyle = '#000';
         this.ctx.fillRect(barX, barY, barWidth, barHeight);
         
+        // Health bar fill
         this.ctx.fillStyle = '#00FF00';
         const healthPercent = enemy.hp / enemy.maxHp;
         this.ctx.fillRect(barX, barY, barWidth * healthPercent, barHeight);
         
-        // Enemy body
-        this.ctx.fillStyle = enemy.color;
-        this.ctx.beginPath();
-        this.ctx.arc(enemy.x, enemy.y, 12, 0, Math.PI * 2);
-        this.ctx.fill();
+        // Draw lava chicken
+        this.drawLavaChicken(enemy);
+        
+        // Shield effect for shielded enemies
+        if (enemy.shield && enemy.shield > 0) {
+            this.drawShield(enemy);
+        }
         
         // Slow effect indicator
         if (enemy.slowEffect < 1) {
             this.ctx.strokeStyle = '#87CEEB';
-            this.ctx.lineWidth = 3;
+            this.ctx.lineWidth = 4;
+            this.ctx.setLineDash([4, 4]);
+            this.ctx.beginPath();
+            this.ctx.arc(enemy.x, enemy.y, 18, 0, Math.PI * 2);
+            this.ctx.stroke();
+            this.ctx.setLineDash([]);
+        }
+    }
+
+    drawLavaChicken(enemy) {
+        const x = enemy.x;
+        const y = enemy.y;
+        
+        // Body (oval shaped)
+        this.ctx.fillStyle = enemy.color;
+        this.ctx.beginPath();
+        this.ctx.ellipse(x, y + 2, 14, 10, 0, 0, Math.PI * 2);
+        this.ctx.fill();
+        
+        // Lava glow effect
+        const glowGradient = this.ctx.createRadialGradient(x, y, 0, x, y, 20);
+        glowGradient.addColorStop(0, 'rgba(255, 100, 0, 0.8)');
+        glowGradient.addColorStop(0.5, 'rgba(255, 50, 0, 0.4)');
+        glowGradient.addColorStop(1, 'rgba(255, 0, 0, 0.1)');
+        
+        this.ctx.fillStyle = glowGradient;
+        this.ctx.beginPath();
+        this.ctx.ellipse(x, y + 2, 14, 10, 0, 0, Math.PI * 2);
+        this.ctx.fill();
+        
+        // Head
+        this.ctx.fillStyle = '#FF4500';
+        this.ctx.beginPath();
+        this.ctx.arc(x, y - 8, 8, 0, Math.PI * 2);
+        this.ctx.fill();
+        
+        // Beak
+        this.ctx.fillStyle = '#FFD700';
+        this.ctx.beginPath();
+        this.ctx.moveTo(x + 6, y - 8);
+        this.ctx.lineTo(x + 12, y - 6);
+        this.ctx.lineTo(x + 8, y - 4);
+        this.ctx.closePath();
+        this.ctx.fill();
+        
+        // Eyes
+        this.ctx.fillStyle = '#000';
+        this.ctx.beginPath();
+        this.ctx.arc(x - 3, y - 10, 2, 0, Math.PI * 2);
+        this.ctx.arc(x + 1, y - 10, 2, 0, Math.PI * 2);
+        this.ctx.fill();
+        
+        // Eye glow (evil red eyes)
+        this.ctx.fillStyle = '#FF0000';
+        this.ctx.beginPath();
+        this.ctx.arc(x - 3, y - 10, 1, 0, Math.PI * 2);
+        this.ctx.arc(x + 1, y - 10, 1, 0, Math.PI * 2);
+        this.ctx.fill();
+        
+        // Comb/crest
+        this.ctx.fillStyle = '#DC143C';
+        this.ctx.beginPath();
+        this.ctx.moveTo(x - 4, y - 14);
+        this.ctx.lineTo(x - 2, y - 18);
+        this.ctx.lineTo(x, y - 16);
+        this.ctx.lineTo(x + 2, y - 18);
+        this.ctx.lineTo(x + 4, y - 14);
+        this.ctx.lineTo(x, y - 12);
+        this.ctx.closePath();
+        this.ctx.fill();
+        
+        // Tail feathers
+        this.ctx.fillStyle = '#FF6347';
+        this.ctx.beginPath();
+        this.ctx.ellipse(x - 12, y + 4, 6, 3, -0.5, 0, Math.PI * 2);
+        this.ctx.fill();
+        
+        // Lava drips
+        const time = Date.now() / 1000;
+        for (let i = 0; i < 3; i++) {
+            const dripX = x + (i - 1) * 6;
+            const dripY = y + 12 + Math.sin(time * 3 + i) * 2;
+            
+            this.ctx.fillStyle = '#FF4500';
+            this.ctx.beginPath();
+            this.ctx.arc(dripX, dripY, 2, 0, Math.PI * 2);
+            this.ctx.fill();
+        }
+        
+        // Legs
+        this.ctx.strokeStyle = '#FF8C00';
+        this.ctx.lineWidth = 3;
+        this.ctx.lineCap = 'round';
+        
+        // Left leg
+        this.ctx.beginPath();
+        this.ctx.moveTo(x - 6, y + 10);
+        this.ctx.lineTo(x - 8, y + 16);
+        this.ctx.stroke();
+        
+        // Right leg
+        this.ctx.beginPath();
+        this.ctx.moveTo(x + 6, y + 10);
+        this.ctx.lineTo(x + 8, y + 16);
+        this.ctx.stroke();
+        
+        // Feet (claws)
+        this.ctx.fillStyle = '#FFD700';
+        this.ctx.beginPath();
+        this.ctx.ellipse(x - 8, y + 16, 3, 2, 0, 0, Math.PI * 2);
+        this.ctx.ellipse(x + 8, y + 16, 3, 2, 0, 0, Math.PI * 2);
+        this.ctx.fill();
+    }
+
+    drawShield(enemy) {
+        const x = enemy.x;
+        const y = enemy.y;
+        const time = Date.now() / 1000;
+        
+        // Shield outer ring with pulsing effect
+        const pulseScale = 1 + Math.sin(time * 4) * 0.1;
+        this.ctx.strokeStyle = '#00BFFF';
+        this.ctx.lineWidth = 3;
+        this.ctx.setLineDash([]);
+        this.ctx.globalAlpha = 0.8;
+        
+        this.ctx.beginPath();
+        this.ctx.arc(x, y, 20 * pulseScale, 0, Math.PI * 2);
+        this.ctx.stroke();
+        
+        // Shield inner glow
+        const shieldGradient = this.ctx.createRadialGradient(x, y, 0, x, y, 25);
+        shieldGradient.addColorStop(0, 'rgba(0, 191, 255, 0.3)');
+        shieldGradient.addColorStop(0.7, 'rgba(0, 191, 255, 0.1)');
+        shieldGradient.addColorStop(1, 'rgba(0, 191, 255, 0)');
+        
+        this.ctx.fillStyle = shieldGradient;
+        this.ctx.beginPath();
+        this.ctx.arc(x, y, 22, 0, Math.PI * 2);
+        this.ctx.fill();
+        
+        // Shield hexagon pattern
+        this.ctx.strokeStyle = '#87CEEB';
+        this.ctx.lineWidth = 1;
+        this.ctx.globalAlpha = 0.6;
+        
+        for (let i = 0; i < 6; i++) {
+            const angle = (i * Math.PI) / 3 + time;
+            const hexX = x + Math.cos(angle) * 15;
+            const hexY = y + Math.sin(angle) * 15;
+            
+            this.ctx.beginPath();
+            for (let j = 0; j < 6; j++) {
+                const hexAngle = (j * Math.PI) / 3;
+                const hx = hexX + Math.cos(hexAngle) * 3;
+                const hy = hexY + Math.sin(hexAngle) * 3;
+                
+                if (j === 0) {
+                    this.ctx.moveTo(hx, hy);
+                } else {
+                    this.ctx.lineTo(hx, hy);
+                }
+            }
+            this.ctx.closePath();
             this.ctx.stroke();
         }
+        
+        this.ctx.globalAlpha = 1;
     }
 
     drawProjectile(projectile) {

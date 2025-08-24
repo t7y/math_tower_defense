@@ -8,7 +8,7 @@ export class AudioSystem {
         
         // Settings
         this.soundEnabled = true;
-        this.musicEnabled = true;
+        this.musicEnabled = false;
         this.masterVolume = 0.7;
         this.musicVolume = 0.4;
         this.sfxVolume = 0.6;

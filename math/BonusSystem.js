@@ -7,6 +7,11 @@ export class BonusSystem {
         this.isActive = false;
         this.audioSystem = audioSystem;
         
+        // Wave bonus tracking
+        this.waveQuestions = [];
+        this.currentWaveQuestionIndex = 0;
+        this.questionsPerWave = 3;
+        
         this.initializeElements();
         this.attachEventListeners();
     }
@@ -31,14 +36,20 @@ export class BonusSystem {
     }
 
     showBonusQuestion(wave) {
-        if (this.questions.length === 0) {
-            this.questions = [...bonusQuestions]; // Reset questions
+        if (this.questions.length < this.questionsPerWave) {
+            this.questions = [...bonusQuestions]; // Reset questions if not enough left
         }
         
-        // Select random question
-        const randomIndex = Math.floor(Math.random() * this.questions.length);
-        this.currentQuestion = this.questions.splice(randomIndex, 1)[0];
+        // Select 3 random questions for this wave
+        this.waveQuestions = [];
+        this.currentWaveQuestionIndex = 0;
         
+        for (let i = 0; i < this.questionsPerWave; i++) {
+            const randomIndex = Math.floor(Math.random() * this.questions.length);
+            this.waveQuestions.push(this.questions.splice(randomIndex, 1)[0]);
+        }
+        
+        this.currentQuestion = this.waveQuestions[0];
         this.isActive = true;
         this.displayQuestion();
         this.showBonusScreen();
@@ -46,6 +57,7 @@ export class BonusSystem {
 
     displayQuestion() {
         this.bonusQuestion.innerHTML = `
+            <div class="question-progress">Question ${this.currentWaveQuestionIndex + 1} of ${this.questionsPerWave}</div>
             <h3>${this.currentQuestion.question}</h3>
             <p class="bonus-reward">💰 Reward: ${this.currentQuestion.reward} gold</p>
         `;
@@ -98,6 +110,13 @@ export class BonusSystem {
             if (this.audioSystem) this.audioSystem.playSound('goldEarn');
         }
 
+        // Update button text based on remaining questions
+        if (this.currentWaveQuestionIndex < this.questionsPerWave - 1) {
+            this.continueButton.textContent = 'Next Question';
+        } else {
+            this.continueButton.textContent = 'Continue to Game';
+        }
+
         // Show continue button, hide skip
         this.continueButton.classList.remove('hidden');
         this.skipButton.classList.add('hidden');
@@ -145,11 +164,20 @@ export class BonusSystem {
     }
 
     continueToGame() {
-        this.isActive = false;
-        this.hideBonusScreen();
-        
-        // Dispatch event to resume game
-        document.dispatchEvent(new CustomEvent('resumeGame'));
+        // Check if there are more questions in this wave
+        if (this.currentWaveQuestionIndex < this.questionsPerWave - 1) {
+            // Move to next question
+            this.currentWaveQuestionIndex++;
+            this.currentQuestion = this.waveQuestions[this.currentWaveQuestionIndex];
+            this.displayQuestion();
+        } else {
+            // Finished all questions for this wave
+            this.isActive = false;
+            this.hideBonusScreen();
+            
+            // Dispatch event to resume game
+            document.dispatchEvent(new CustomEvent('resumeGame'));
+        }
     }
 
     skipBonus() {
